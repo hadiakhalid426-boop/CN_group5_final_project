@@ -1,6 +1,9 @@
 
 from fastapi import FastAPI
 
+from app.routers import system
+
+
 app = FastAPI(
     title="MediConnect API",
     description="Hospital Management and Departmental Communication System",
@@ -14,3 +17,7 @@ def root():
         "success": True,
         "message": "MediConnect backend is running"
     }
+
+
+# Register system endpoints
+app.include_router(system.router)

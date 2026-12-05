@@ -20,6 +20,8 @@ try:
 
         print(f"Client socket: {client_socket.getsockname()}")
 
+        input("TCP connection established. Press Enter to send message...")
+
         # Send a message
         message = "Hello from MediConnect client"
 
