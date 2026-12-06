@@ -23,3 +23,20 @@ if not DATABASE_URL:
 
 if not SERVER_IP:
     raise RuntimeError("SERVER_IP is missing from .env")
+
+
+# JWT configuration
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRY_MINUTES = int(
+    os.getenv("JWT_EXPIRY_MINUTES", "30")
+)
+
+# Encryption configuration
+FERNET_KEY = os.getenv("FERNET_KEY")
+
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET is missing from .env")
+
+if not FERNET_KEY:
+    raise RuntimeError("FERNET_KEY is missing from .env")
