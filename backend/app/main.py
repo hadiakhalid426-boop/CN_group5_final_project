@@ -1,7 +1,7 @@
 
 from fastapi import FastAPI
 
-from app.routers import system
+from app.routers import system, auth
 
 
 app = FastAPI(
@@ -19,5 +19,5 @@ def root():
     }
 
 
-# Register system endpoints
 app.include_router(system.router)
+app.include_router(auth.router)
