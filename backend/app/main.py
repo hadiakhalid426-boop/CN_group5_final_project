@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from app.routers import laboratory
 
 from app.routers import system, auth, admin, patient, visit, clinical_note
 from app.exceptions import register_exception_handlers
@@ -36,3 +37,6 @@ app.include_router(admin.router)
 app.include_router(patient.router)
 app.include_router(visit.router)
 app.include_router(clinical_note.router)
+
+
+app.include_router(laboratory.router)
