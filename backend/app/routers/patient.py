@@ -5,6 +5,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.models.patient import Patient
+from app.models.visit import Visit
+from app.models.clinical_note import ClinicalNote
 from app.schemas.patient import PatientCreate, PatientUpdate
 from app.security import encrypt_field, decrypt_field
 from app.dependencies import require_department
@@ -58,6 +60,7 @@ def create_patient(
 
 
 # 2. Get all patients or search by name
+# Doctors can only see their assigned patients
 @router.get("/")
 def get_patients(
     q: str | None = None,
@@ -68,6 +71,15 @@ def get_patients(
 ):
 
     query = db.query(Patient)
+
+    if current_user.department_role == "doctor":
+
+        query = query.join(
+            Visit,
+            Visit.patient_id == Patient.id
+        ).filter(
+            Visit.doctor_id == current_user.id
+        ).distinct()
 
     if q:
         query = query.filter(
@@ -103,6 +115,20 @@ def get_patient(
             detail="Patient not found"
         )
 
+    # Doctors can only access patients assigned to them
+    if current_user.department_role == "doctor":
+
+        assigned_visit = db.query(Visit).filter(
+            Visit.patient_id == patient_id,
+            Visit.doctor_id == current_user.id
+        ).first()
+
+        if assigned_visit is None:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not assigned to this patient"
+            )
+
     return {
         "success": True,
         "message": "Patient retrieved successfully",
@@ -110,7 +136,84 @@ def get_patient(
     }
 
 
-# 4. Update patient information
+# 4. Patient History
+@router.get("/{patient_id}/history")
+def get_patient_history(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(
+        require_department("receptionist", "doctor")
+    )
+):
+
+    patient = db.get(Patient, patient_id)
+
+    if patient is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    visits_query = db.query(Visit).filter(
+        Visit.patient_id == patient_id
+    )
+
+    # Doctors can only view visits assigned to them
+    if current_user.department_role == "doctor":
+
+        visits_query = visits_query.filter(
+            Visit.doctor_id == current_user.id
+        )
+
+        if not visits_query.first():
+            raise HTTPException(
+                status_code=403,
+                detail="You are not assigned to this patient"
+            )
+
+    visits = visits_query.order_by(
+        Visit.id.desc()
+    ).all()
+
+    history_visits = []
+
+    for visit in visits:
+
+        notes = db.query(ClinicalNote).filter(
+            ClinicalNote.visit_id == visit.id
+        ).order_by(
+            ClinicalNote.id.desc()
+        ).all()
+
+        history_visits.append({
+            "visit_id": visit.id,
+            "doctor_id": visit.doctor_id,
+            "reason": visit.reason,
+            "status": visit.status,
+            "created_at": visit.created_at,
+            "clinical_notes": [
+                {
+                    "id": note.id,
+                    "doctor_id": note.doctor_id,
+                    "note_text": note.note_text,
+                    "created_at": note.created_at,
+                    "updated_at": note.updated_at
+                }
+                for note in notes
+            ]
+        })
+
+    return {
+        "success": True,
+        "message": "Patient history retrieved successfully",
+        "data": {
+            "patient": patient_data(patient),
+            "visits": history_visits
+        }
+    }
+
+
+# 5. Update patient information
 @router.put("/{patient_id}")
 def update_patient(
     patient_id: int,
@@ -160,7 +263,7 @@ def update_patient(
     }
 
 
-# 5. Delete patient
+# 6. Delete patient
 @router.delete("/{patient_id}")
 def delete_patient(
     patient_id: int,
