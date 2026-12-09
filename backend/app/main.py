@@ -1,7 +1,7 @@
 
 from fastapi import FastAPI
 
-from app.routers import system, auth, admin
+from app.routers import system, auth, admin, patient
 from app.exceptions import register_exception_handlers
 from app.middleware import AuthorizationMiddleware
 
@@ -33,3 +33,4 @@ def root():
 app.include_router(system.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(patient.router)
