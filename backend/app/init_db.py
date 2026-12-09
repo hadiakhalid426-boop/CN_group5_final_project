@@ -5,6 +5,9 @@ from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.clinical_note import ClinicalNote
 from app.models.lab_request import LabRequest
+from app.models.medicine import Medicine
+from app.models.prescription import Prescription
+from app.models.dispense import Dispense
 
 
 def init_db():
