@@ -2,7 +2,7 @@
 import socket
 
 # Server configuration
-HOST = "127.0.0.1"
+HOST = input("Enter bind address (127.0.0.1 or 0.0.0.0): ").strip()
 PORT = 9000
 
 SERVER_IP = input("Enter this computer's LAN IP: ").strip()
