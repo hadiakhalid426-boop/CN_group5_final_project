@@ -1,10 +1,13 @@
-
 from app.database import Base, engine
+
 from app.models.user import User
+from app.models.patient import Patient
 
 
 def init_db():
+
     Base.metadata.create_all(bind=engine)
+
     print("Database tables created successfully.")
 
 
