@@ -27,6 +27,7 @@ class LabRequestResponse(BaseModel):
 
     id: int
     visit_id: int
+    patient_name: str | None = None
     requested_by: int
     test_name: str
     instructions: str | None

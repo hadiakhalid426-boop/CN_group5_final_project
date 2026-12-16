@@ -10,6 +10,7 @@ from app.dependencies import require_department
 
 from app.models.user import User
 from app.models.visit import Visit
+from app.models.patient import Patient
 from app.models.lab_request import LabRequest
 
 from app.schemas.lab_request import (
@@ -25,6 +26,29 @@ router = APIRouter(
 )
 
 
+# Build lab request response with patient name
+def build_lab_request_response(db, lab_request):
+
+    visit = db.get(Visit, lab_request.visit_id)
+
+    patient_name = None
+
+    if visit is not None:
+        patient = db.get(Patient, visit.patient_id)
+
+        if patient is not None:
+            patient_name = patient.full_name
+
+    response_data = LabRequestResponse.model_validate(
+        lab_request
+    ).model_dump()
+
+    response_data["patient_name"] = patient_name
+
+    return LabRequestResponse.model_validate(response_data)
+
+
+# 1. Create laboratory request
 @router.post("/", status_code=201)
 def create_lab_request(
     data: LabRequestCreate,
@@ -69,12 +93,11 @@ def create_lab_request(
     return {
         "success": True,
         "message": "Laboratory request created",
-        "data": LabRequestResponse.model_validate(
-            lab_request
-        )
+        "data": build_lab_request_response(db, lab_request)
     }
 
 
+# 2. Get laboratory requests
 @router.get("/")
 def list_lab_requests(
     status: str | None = None,
@@ -115,12 +138,13 @@ def list_lab_requests(
         "success": True,
         "message": "Laboratory requests retrieved",
         "data": [
-            LabRequestResponse.model_validate(item)
+            build_lab_request_response(db, item)
             for item in requests
         ]
     }
 
 
+# 3. Get one laboratory request
 @router.get("/{request_id}")
 def get_lab_request(
     request_id: int,
@@ -151,12 +175,11 @@ def get_lab_request(
     return {
         "success": True,
         "message": "Laboratory request retrieved",
-        "data": LabRequestResponse.model_validate(
-            lab_request
-        )
+        "data": build_lab_request_response(db, lab_request)
     }
 
 
+# 4. Submit laboratory result
 @router.patch("/{request_id}/result")
 def submit_lab_result(
     request_id: int,
@@ -196,7 +219,5 @@ def submit_lab_result(
     return {
         "success": True,
         "message": "Laboratory result submitted",
-        "data": LabRequestResponse.model_validate(
-            lab_request
-        )
+        "data": build_lab_request_response(db, lab_request)
     }
