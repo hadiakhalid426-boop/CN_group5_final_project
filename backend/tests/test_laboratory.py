@@ -16,7 +16,7 @@ from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.lab_request import LabRequest
 from app.security import encrypt_field, hash_password
-
+from app.routers import notifications
 
 class ASGIResponse:
     def __init__(self, status_code: int, headers: list[tuple[bytes, bytes]], body: bytes):
@@ -128,6 +128,11 @@ def test_client(monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     monkeypatch.setattr(app_middleware, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(
+        notifications,
+        "SessionLocal",
+        TestingSessionLocal,
+    )
 
     # Seed isolated test users, patients, visits, and a lab request
     db = TestingSessionLocal()
@@ -372,3 +377,38 @@ def test_lab_authorization_rules(test_client: LocalASGITestClient):
     assert len(doc_list) == 1
     assert doc_list[0]["id"] == 1
     assert test_client.get("/api/v1/lab-requests/2").status_code == 403
+def test_lab_completion_creates_doctor_notification(
+    test_client: LocalASGITestClient
+):
+    # Lab technician completes the request
+    login_as(test_client, "lab@example.com")
+
+    response = test_client.patch(
+        "/api/v1/lab-requests/1/result",
+        json={"result": "Normal"}
+    )
+
+    assert response.status_code == 200
+
+    # Only the requesting doctor should receive the notification
+    login_as(test_client, "doctor1@example.com")
+
+    notifications_response = test_client.get(
+        "/api/v1/notifications"
+    )
+
+    assert notifications_response.status_code == 200
+
+    data = notifications_response.json()["data"]
+
+    assert len(data) == 1
+    assert data[0]["event_type"] == "lab_result_completed"
+    assert data[0]["record_id"] == 1
+
+    # Another doctor must not receive it
+    login_as(test_client, "doctor2@example.com")
+
+    other_response = test_client.get("/api/v1/notifications")
+
+    assert other_response.status_code == 200
+    assert other_response.json()["data"] == []

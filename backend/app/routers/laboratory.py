@@ -12,6 +12,10 @@ from app.models.user import User
 from app.models.visit import Visit
 from app.models.patient import Patient
 from app.models.lab_request import LabRequest
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from app.routers.notifications import create_and_send_notification
+
+
 
 from app.schemas.lab_request import (
     LabRequestCreate,
@@ -283,6 +287,7 @@ def get_lab_request(
 def submit_lab_result(
     request_id: int,
     data: LabResultUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(
         require_department("lab")
@@ -315,6 +320,12 @@ def submit_lab_result(
     db.commit()
     db.refresh(lab_request)
 
+    background_tasks.add_task(
+    create_and_send_notification,
+    lab_request.requested_by,
+    "lab_result_completed",
+    lab_request.id
+)
     return {
         "success": True,
         "message": "Laboratory result submitted",

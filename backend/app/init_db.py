@@ -8,7 +8,7 @@ from app.models.lab_request import LabRequest
 from app.models.medicine import Medicine
 from app.models.prescription import Prescription
 from app.models.dispense import Dispense
-
+from app.models.notification import Notification
 
 def init_db():
 
