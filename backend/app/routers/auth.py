@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.models.user import User
+from app.routers.admin import record_audit_event
 
 from app.config import (
     COOKIE_SECURE,
@@ -74,6 +75,18 @@ def register(
 
     try:
         db.add(user)
+        db.flush()
+        record_audit_event(
+            db,
+            actor_id=admin.id,
+            action="staff_registered",
+            target_type="user",
+            target_id=user.id,
+            details=(
+                f"account_role={user.account_role}, "
+                f"department_role={user.department_role}"
+            ),
+        )
         db.commit()
 
     except IntegrityError:

@@ -1,4 +1,5 @@
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
@@ -19,6 +20,7 @@ from app.security import decode_access_token
 
 router = APIRouter(tags=["Notifications"])
 logger = logging.getLogger(__name__)
+WS_RECEIVE_TIMEOUT_SECONDS = 60
 
 
 class ConnectionManager:
@@ -105,7 +107,23 @@ async def websocket_notifications(websocket: WebSocket):
 
     try:
         while True:
-            message = await websocket.receive_text()
+            try:
+                message = await asyncio.wait_for(
+                    websocket.receive_text(),
+                    timeout=WS_RECEIVE_TIMEOUT_SECONDS,
+                )
+            except asyncio.TimeoutError:
+                if get_authenticated_user(token) is None:
+                    await websocket.close(code=1008)
+                    break
+                try:
+                    await websocket.send_json({
+                        "type": "ping",
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    })
+                except Exception:
+                    break
+                continue
 
             if get_authenticated_user(token) is None:
                 await websocket.close(code=1008)
