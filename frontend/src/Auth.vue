@@ -7,6 +7,7 @@ const route = useRoute(),
   error = inject("error"),
   busy = ref(false),
   message = ref("");
+const show = ref(false);
 const register = route.path === "/register",
   change = route.path === "/change-password";
 async function submit(event) {
@@ -19,6 +20,7 @@ async function submit(event) {
     if (register) {
       message.value = "Created staff ID " + result.id;
       form.reset();
+      show.value = false;
     } else if (change) await router.replace("/login?changed=1");
     else {
       const u = await api("/auth/me");
@@ -33,7 +35,7 @@ async function submit(event) {
 </script>
 <template>
   <section class="auth">
-    <small>Hospital staff</small>
+    <small>MediConnect · Staff access</small>
     <h1>
       {{
         register
@@ -53,14 +55,14 @@ async function submit(event) {
       /></label>
       <label v-if="change"
         >Current password<input
-          type="password"
+          :type="show ? 'text' : 'password'"
           name="current_password"
           required
       /></label>
       <label
         >{{ change ? "New password" : "Password"
         }}<input
-          type="password"
+          :type="show ? 'text' : 'password'"
           :name="change ? 'new_password' : 'password'"
           :minlength="register || change ? 8 : 1"
           maxlength="72"
@@ -73,7 +75,9 @@ async function submit(event) {
           </option>
         </select></label
       >
-      <button :disabled="busy">
+      <label class="toggle"
+        ><input type="checkbox" v-model="show" /> Show password</label
+      ><button :disabled="busy">
         {{
           register ? "Create account" : change ? "Save password" : "Sign in →"
         }}

@@ -1,4 +1,6 @@
 <script setup>
+import VisitList from "../../VisitList.vue";
+import { nextTick } from "vue";
 import { ref, inject, onMounted } from "vue";
 import { api } from "../../services/api";
 const patients = ref([]),
@@ -8,14 +10,21 @@ const patients = ref([]),
   msg = ref(""),
   error = inject("error"),
   busy = ref(false),
-  filter = ref("all");
+  queue = ref(null);
+function selectPatient(id) {
+  patient.value = id;
+  document.querySelector("[name=doctor_id]").focus();
+}
 async function load() {
+  busy.value = true;
   error.value = "";
   try {
     patients.value = await api("/patients/?q=" + encodeURIComponent(q.value));
     visits.value = (await api("/visits/")).reverse();
   } catch (e) {
     error.value = e.message;
+  } finally {
+    busy.value = false;
   }
 }
 onMounted(load);
@@ -32,7 +41,7 @@ async function save(event, path) {
       q.value = "";
     } else {
       patient.value = "";
-      filter.value = "all";
+      queue.value?.reset();
     }
     msg.value =
       (path === "/patients/" ? "Patient" : "Visit") +
@@ -46,23 +55,17 @@ async function save(event, path) {
     busy.value = false;
   }
 }
-function visible(v) {
-  return (
-    filter.value === "all" ||
-    (filter.value === "today"
-      ? new Date(v.created_at).toDateString() === new Date().toDateString()
-      : v.status === "scheduled")
-  );
-}
 </script>
 <template>
+  <small>Front desk</small>
   <h1>Reception</h1>
   <p role="status">{{ msg }}</p>
+  <VisitList ref="queue" :visits="visits" :busy="busy" @refresh="load()" />
   <div class="grid">
-    <section>
+    <section id="register">
       <h2>Register patient</h2>
-      <form @submit.prevent="save($event, '/patients/')">
-        <label
+      <form class="pair" @submit.prevent="save($event, '/patients/')">
+        <label class="wide"
           >Full name<input
             name="full_name"
             required
@@ -85,9 +88,9 @@ function visible(v) {
         <button :disabled="busy">Save patient</button>
       </form>
     </section>
-    <section>
+    <section id="schedule">
       <h2>Schedule visit</h2>
-      <form @submit.prevent="save($event, '/visits/')">
+      <form class="pair" @submit.prevent="save($event, '/visits/')">
         <label
           >Patient ID<input
             v-model="patient"
@@ -99,7 +102,7 @@ function visible(v) {
         <label
           >Doctor ID<input name="doctor_id" type="number" min="1" required
         /></label>
-        <label
+        <label class="wide"
           >Reason<textarea
             name="reason"
             required
@@ -111,32 +114,61 @@ function visible(v) {
       </form>
     </section>
   </div>
-  <section>
-    <h2>Patient records</h2>
-    <form @submit.prevent="load">
+  <section id="patients">
+    <div class="bar">
+      <h2>Patient records</h2>
+      <span>{{ patients.length }} shown</span>
+    </div>
+    <form class="bar tools" @submit.prevent="load">
       <input
+        type="search"
+        v-model="q"
         aria-label="Patient name"
         placeholder="Search by name"
-        v-model="q"
-      /><button>Search</button>
+      /><button :disabled="busy">Search</button
+      ><button
+        v-if="q"
+        type="button"
+        class="light"
+        :disabled="busy"
+        @click="
+          q = '';
+          load();
+        "
+      >
+        Reset
+      </button>
     </form>
-    <article v-for="p in patients" :key="p.id">
-      #{{ p.id }} · {{ p.full_name }} · {{ p.age }} · {{ p.phone }}
-      <button @click="patient = p.id">Select patient</button>
-    </article>
-    <p v-if="!patients.length">No patients found.</p>
-  </section>
-  <section>
-    <h2>Visits</h2>
-    <select aria-label="Filter visits" v-model="filter">
-      <option value="all">All visits</option>
-      <option value="today">Created today</option>
-      <option value="scheduled">Waiting (scheduled)</option>
-    </select>
-    <article v-for="v in visits.filter(visible)" :key="v.id">
-      #{{ v.id }} · Patient {{ v.patient_id }} · Doctor {{ v.doctor_id }} ·
-      {{ v.reason }} <strong>{{ v.status }}</strong>
-    </article>
-    <button @click="load">Refresh</button>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Patient</th>
+            <th>Age</th>
+            <th>Phone</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="p in patients" :key="p.id">
+            <td>#{{ p.id }}</td>
+            <td>{{ p.full_name }}</td>
+            <td>{{ p.age }}</td>
+            <td>{{ p.phone }}</td>
+            <td>
+              <button
+                class="light"
+                :disabled="busy"
+                @click="selectPatient(p.id)"
+              >
+                Select patient
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p v-if="!busy && !patients.length">No matching patients.</p>
   </section>
 </template>
