@@ -13,6 +13,10 @@ from app.models.visit import Visit
 from app.models.medicine import Medicine
 from app.models.prescription import Prescription
 from app.models.dispense import Dispense
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from app.routers.notifications import create_and_send_notification
+
+
 
 from app.schemas.medicine import (
     MedicineCreate,
@@ -292,6 +296,7 @@ def get_prescription(
 @router.post("/prescriptions/{prescription_id}/dispense")
 def dispense_medicine(
     prescription_id: int,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(
         require_department("pharmacy")
@@ -374,7 +379,12 @@ def dispense_medicine(
 
     db.refresh(dispense)
     db.refresh(medicine)
-
+    background_tasks.add_task(
+    create_and_send_notification,
+    prescription.doctor_id,
+    "prescription_dispensed",
+    prescription.id
+)
     return {
         "success": True,
         "message": "Medicine dispensed successfully",
