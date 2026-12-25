@@ -1,0 +1,84 @@
+.metric {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  color: #526679;
+}
+.metric:nth-child(2) {
+  --dot: #ec9e27;
+}
+.metric:nth-child(3) {
+  --dot: #3093cf;
+}
+.metric:nth-child(4) {
+  --dot: #0ca884;
+}
+.dept .metric b {
+  font-size: clamp(18px, 2vw, 27px);
+}
+.dept .bar {
+  margin-bottom: 14px;
+}
+.dept td {
+  white-space: normal;
+  min-width: 78px;
+  max-width: 310px;
+}
+.dept .tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 15px;
+}
+.dept .tabs button[aria-pressed="false"] {
+  background: transparent;
+  color: #426075;
+}
+.dept .tabs button:hover {
+  box-shadow: inset 0 0 0 1px #0e8979;
+}
+.dept .tag.dispensed,
+.dept .tag.active {
+  --dot: #0ea585;
+  --bg: #def7ed;
+  --ink: #056952;
+}
+.dept button:disabled {
+  cursor: not-allowed;
+}
+.dept .inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-direction: row;
+}
+.dept .inline input {
+  width: 85px;
+  margin: 0;
+}
+.dept .inline button {
+  margin: 0;
+}
+.dept .sub {
+  display: block;
+  font-size: 12px;
+  color: #567184;
+  margin-top: 4px;
+}
+.dept section {
+  scroll-margin-top: 12px;
+}
+.dept .scroll {
+  max-height: 440px;
+}
+.dept .grid {
+  margin-top: 16px;
+}
+.dept .note {
+  margin: 12px 0;
+}

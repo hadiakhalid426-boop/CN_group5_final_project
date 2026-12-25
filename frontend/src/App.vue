@@ -1,4 +1,5 @@
 <script setup>
+import Inbox from "./Inbox.vue";
 import { inject } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "./services/api";
@@ -49,6 +50,7 @@ function jump(id) {
           <router-link v-if="user.account_role === 'admin'" to="/register"
             >Register staff</router-link
           >
+          <Inbox :key="user.id" />
           <small>Account</small>
           <router-link to="/change-password">Change password</router-link>
           <button @click="logout">Sign out</button>
