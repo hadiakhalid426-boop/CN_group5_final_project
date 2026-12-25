@@ -192,3 +192,24 @@ Final joint end-to-end testing, remaining networking evidence verification and t
 ## Repository
 
 https://github.com/hadiakhalid426-boop/CN_group5_final_project
+
+## Phase 2 Documentation
+
+MediConnect Phase 2 includes a Vue frontend, FastAPI
+backend, PostgreSQL database and WebSocket notifications.
+
+### Deployment Architecture
+
+- Web server: 192.168.28.10
+- API server: 192.168.28.20:8000
+- PostgreSQL: 127.0.0.1:5432 on the API server
+- Host-only subnet: 192.168.28.0/24
+
+### Documentation and Configuration
+
+- [Phase 2 Report](docs/phase2-report.md)
+- [Network Architecture and Theory](docs/phase2-network.md)
+- [Nginx Configuration](deployment/mediconnect.nginx.conf)
+- [Systemd Service](deployment/mediconnect.service)
+- [Deployment Dependencies](deployment/requirements.txt)
+
