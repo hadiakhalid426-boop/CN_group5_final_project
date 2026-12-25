@@ -1,0 +1,17 @@
+[Unit]
+Description=MediConnect FastAPI Backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=mehwish
+WorkingDirectory=/home/mehwish/mediconnect/backend
+EnvironmentFile=/home/mehwish/mediconnect/backend/.env
+ExecStart=/home/mehwish/mediconnect/backend/.venv/bin/gunicorn app.main:app --workers 1 --worker-class uvicorn_worker.UvicornWorker --bind 192.168.28.20:8000 --forwarded-allow-ips 127.0.0.1 --access-logfile - --error-logfile -
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
